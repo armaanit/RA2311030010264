@@ -1,4 +1,3 @@
-// src/api/notifications.js
 import { Log } from "../utils/logging";
 
 const BASE_URL = "http://20.207.122.201/evaluation-service/notifications";
@@ -8,6 +7,11 @@ const TOKEN =
 export async function fetchNotifications(params = {}) {
   try {
     const url = new URL(BASE_URL);
+
+    if (params.limit) url.searchParams.append("limit", params.limit);
+    if (params.page) url.searchParams.append("page", params.page);
+    if (params.notification_type)
+      url.searchParams.append("notification_type", params.notification_type);
 
     await Log(
       "frontend",
@@ -22,6 +26,25 @@ export async function fetchNotifications(params = {}) {
         "Content-Type": "application/json",
       },
     });
+
+    if (!response.ok) {
+      await Log(
+        "frontend",
+        "error",
+        "api",
+        `Fetch failed with status: ${response.status}`,
+      );
+      throw new Error("Failed to fetch notifications");
+    }
+
+    const data = await response.json();
+
+    await Log(
+      "frontend",
+      "info",
+      "api",
+      `Fetched ${data.notifications.length} notifications`,
+    );
 
     return data.notifications;
   } catch (error) {
